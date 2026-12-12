@@ -27,7 +27,7 @@
     {% endif %}
 </div>
 
-<div style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;">
+<div class="grid-split-aside">
     <div style="display:flex;flex-direction:column;gap:20px;">
         <!-- Particulars Card -->
         <div class="card" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
@@ -66,7 +66,7 @@
                         <span style="color:#64748b;font-size:0.75rem;font-weight:700;text-transform:uppercase;display:block;">Destination</span>
                         <strong>{{ req['destination'] }}</strong>
                     </div>
-                    <div style="grid-column:span 2;">
+                    <div class="detail-span-2">
                         <span style="color:#64748b;font-size:0.75rem;font-weight:700;text-transform:uppercase;display:block;">Reason</span>
                         <p style="margin:4px 0 0;line-height:1.5;">{{ req['reason'] }}</p>
                     </div>

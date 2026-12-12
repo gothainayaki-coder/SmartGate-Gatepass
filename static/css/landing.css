@@ -88,6 +88,14 @@ a {
     font-weight: 600;
 }
 
+.inst-trust-combo {
+    margin-left: auto;
+}
+
+.inst-trust-block {
+    text-align: right;
+}
+
 .inst-trust-text {
     color: var(--accent-gold-dark);
     font-weight: 700;
@@ -197,8 +205,19 @@ a {
         text-align: center;
         gap: 12px;
     }
-    .inst-brand-combo {
+    .inst-brand-combo,
+    .inst-trust-combo {
         flex-direction: column;
+        margin-left: 0;
+    }
+    .inst-trust-block {
+        text-align: center;
+    }
+    .hero-main-title {
+        font-size: 2.2rem;
+    }
+    .hero-tagline {
+        font-size: 1.05rem;
     }
     .nav-mobile-toggle {
         display: block;

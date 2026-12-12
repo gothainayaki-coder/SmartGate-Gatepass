@@ -18,7 +18,7 @@
     <p style="color:#64748b;font-size:0.86rem;margin:4px 0 0;">View your institutional academic records and manage contact details</p>
 </div>
 
-<div style="display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:start;">
+<div class="grid-split-left">
     <!-- Photo Card -->
     <div class="card" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,0.03);">
         <div class="card-body" style="text-align:center;padding:32px 24px;">
@@ -52,7 +52,7 @@
         </div>
         <div class="card-body" style="padding:24px;">
             <form method="POST" action="{{ url_for('student_profile') }}">
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:24px;">
+                <div class="grid-2-col" style="gap:18px;margin-bottom:24px;">
                     <div>
                         <label class="form-label">Full Name</label>
                         <div class="readonly-field">{{ student['name'] }}</div>
@@ -89,7 +89,7 @@
 
                 <div style="border-top:1px solid #f1f5f9;padding-top:20px;margin-bottom:20px;">
                     <h4 style="font-size:0.95rem;font-weight:700;color:#0f172a;margin-bottom:14px;">Update Contact Numbers</h4>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+                    <div class="grid-2-col" style="gap:18px;">
                         <div class="form-group">
                             <label class="form-label">Student Phone Number <span style="color:#ef4444;">*</span></label>
                             <input class="form-control" type="tel" name="phone" value="{{ student['phone'] or '' }}" placeholder="10-digit mobile number" required>

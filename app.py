@@ -2,6 +2,7 @@ import os
 import uuid
 import json
 import csv
+import threading
 import qrcode
 from io import BytesIO, StringIO
 from base64 import b64encode
@@ -12,18 +13,55 @@ from flask import (
     Flask, render_template, request, redirect, url_for,
     session, flash, jsonify, send_from_directory, Response
 )
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
-from database import get_db, init_db, log_audit
+from database import get_db, init_db, migrate_db, log_audit
 
 # ─── Application Configuration ────────────────────────────────────────────────
 
-app = Flask(__name__)
-app.secret_key = os.environ.get('SMARTGATE_SECRET_KEY') or uuid.uuid4().hex + uuid.uuid4().hex
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.environ.get('SMARTGATE_DATA_DIR') or BASE_DIR
+os.makedirs(DATA_DIR, exist_ok=True)
 
-UPLOAD_FOLDER = os.path.join('static', 'uploads')
-QR_FOLDER = os.path.join('static', 'qrcodes')
+def _load_or_create_secret_key():
+    env_key = os.environ.get('SMARTGATE_SECRET_KEY') or os.environ.get('SECRET_KEY')
+    if env_key:
+        return env_key
+    key_file = os.path.join(DATA_DIR, '.secret_key')
+    if os.path.exists(key_file):
+        try:
+            with open(key_file, 'r', encoding='utf-8') as f:
+                val = f.read().strip()
+                if val:
+                    return val
+        except OSError:
+            pass
+    new_key = uuid.uuid4().hex + uuid.uuid4().hex
+    try:
+        with open(key_file, 'w', encoding='utf-8') as f:
+            f.write(new_key)
+    except OSError:
+        pass
+    return new_key
+
+app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+app.secret_key = _load_or_create_secret_key()
+
+IS_CLOUD_ENV = any(os.environ.get(v) for v in (
+    'RENDER', 'RAILWAY_ENVIRONMENT', 'FLY_APP_NAME',
+    'PYTHONANYWHERE_DOMAIN', 'DYNO', 'SMARTGATE_PRODUCTION'
+))
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+if IS_CLOUD_ENV or os.environ.get('SESSION_COOKIE_SECURE', '').lower() == 'true':
+    app.config['SESSION_COOKIE_SECURE'] = True
+    app.config['PREFERRED_URL_SCHEME'] = 'https'
+
+UPLOAD_FOLDER = os.environ.get('SMARTGATE_UPLOAD_DIR') or os.path.join(BASE_DIR, 'static', 'uploads')
+QR_FOLDER = os.environ.get('SMARTGATE_QR_DIR') or os.path.join(BASE_DIR, 'static', 'qrcodes')
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
@@ -31,6 +69,38 @@ app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(QR_FOLDER, exist_ok=True)
+
+_db_init_lock = threading.Lock()
+_db_initialized = False
+
+def ensure_db_ready():
+    """Ensure SQLite tables and initial institutional data exist on WSGI boot."""
+    global _db_initialized
+    if _db_initialized:
+        return
+    with _db_init_lock:
+        if _db_initialized:
+            return
+        try:
+            conn = get_db()
+            has_users_table = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'"
+            ).fetchone() is not None
+            has_users = False
+            if has_users_table:
+                has_users = conn.execute("SELECT 1 FROM users LIMIT 1").fetchone() is not None
+            conn.close()
+            if not has_users_table or not has_users:
+                init_db()
+            else:
+                migrate_db()
+        except Exception as e:
+            print(f"Database bootstrap notice: {e}")
+            init_db()
+        _db_initialized = True
+
+if os.environ.get('SMARTGATE_SKIP_AUTO_INIT') != '1':
+    ensure_db_ready()
 
 # ─── Institutional Constants & Context Processor ──────────────────────────────
 
@@ -58,7 +128,8 @@ def inject_institutional_context():
         'notifications': notifications_list,
         'unread': unread_count,
         'current_year': datetime.now().year,
-        'now_str': datetime.now().strftime('%d %b %Y, %I:%M %p')
+        'now_str': datetime.now().strftime('%d %b %Y, %I:%M %p'),
+        'show_demo_hints': os.environ.get('SMARTGATE_DEMO_HINTS', 'false' if IS_CLOUD_ENV else 'true').lower() == 'true'
     }
 
 # ─── Helper Functions ─────────────────────────────────────────────────────────
@@ -2282,14 +2353,20 @@ def uploaded_file(filename):
 def qr_file(filename):
     return send_from_directory(QR_FOLDER, filename)
 
+@app.route('/healthz')
+def healthz():
+    try:
+        db = get_db()
+        db.execute("SELECT 1").fetchone()
+        db.close()
+        return jsonify({'status': 'ok', 'service': 'SmartGate'}), 200
+    except Exception as e:
+        return jsonify({'status': 'error', 'detail': str(e)}), 500
+
 # ─── Application Bootstrap ────────────────────────────────────────────────────
 
 if __name__ == '__main__':
-    if not os.path.exists('database.db'):
-        init_db()
-    else:
-        try:
-            init_db()
-        except Exception as e:
-            print(f"Database bootstrap notice: {e}")
-    app.run(debug=True, use_reloader=False, host='0.0.0.0', port=5000)
+    ensure_db_ready()
+    port = int(os.environ.get('PORT', 5000))
+    debug = os.environ.get('FLASK_DEBUG', 'false').lower() == 'true'
+    app.run(debug=debug, use_reloader=False, host='0.0.0.0', port=port)

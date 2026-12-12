@@ -19,7 +19,7 @@
     </p>
 </div>
 
-<div style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;">
+<div class="grid-split-aside">
     <div class="card" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,0.03);">
         <div class="card-header" style="padding:18px 24px;border-bottom:1px solid #f1f5f9;">
             <h3 style="font-size:1.1rem;font-weight:800;color:#0f172a;margin:0;">📝 Departure Request Form</h3>
@@ -31,7 +31,7 @@
                     <div style="font-size:0.8rem;font-weight:800;text-transform:uppercase;color:#2563eb;letter-spacing:0.8px;margin-bottom:12px;">
                         Student Academic Details
                     </div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:0.88rem;">
+                    <div class="grid-2-col" style="gap:12px;font-size:0.88rem;">
                         <div>
                             <span style="color:#64748b;font-size:0.78rem;display:block;">Full Name</span>
                             <strong>{{ student['name'] }}</strong>
@@ -60,7 +60,7 @@
                 </div>
 
                 <!-- Departure Information -->
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                <div class="grid-2-col" style="margin-bottom:16px;">
                     <div class="form-group">
                         <label class="form-label">Category of Reason <span style="color:#ef4444;">*</span></label>
                         <select name="reason_cat" class="form-control" required>
@@ -90,7 +90,7 @@
                     <input type="text" name="destination" class="form-control" placeholder="e.g. Coimbatore Medical Centre, Gandhipuram, Home" required>
                 </div>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+                <div class="grid-2-col" style="margin-bottom:20px;">
                     <div class="form-group">
                         <label class="form-label">Departure Date <span style="color:#ef4444;">*</span></label>
                         <input type="date" name="request_date" class="form-control" id="requestDateInput" required>

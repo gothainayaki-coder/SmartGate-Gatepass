@@ -20,7 +20,7 @@
     </div>
 </div>
 
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;align-items:start;">
+<div class="grid-2-col" style="gap:24px;margin-bottom:24px;align-items:start;">
     <!-- Manual Alphanumeric Code Verification Form -->
     <div class="card" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,0.03);">
         <div class="card-header" style="padding:16px 20px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;">
@@ -83,7 +83,7 @@
 
     {% if pass_info and verification_status == 'VALID' %}
     <div class="card-body" style="padding:24px;">
-        <div style="display:grid;grid-template-columns:130px 1fr;gap:24px;align-items:start;margin-bottom:24px;">
+        <div class="grid-guard-profile">
             <!-- Student Photo -->
             <div style="text-align:center;">
                 <div class="student-photo-large" style="width:120px;height:120px;margin:0 auto 10px;font-size:2.5rem;border-radius:14px;overflow:hidden;background:#2563eb;color:#ffffff;display:flex;align-items:center;justify-content:center;">
@@ -103,7 +103,7 @@
                     {{ pass_info['dept_name'] }} · {{ pass_info['class_name'] or pass_info['course_name'] }} ({{ pass_info['student_type'] }})
                 </div>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:0.88rem;background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;">
+                <div class="grid-2-col" style="gap:12px;font-size:0.88rem;background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;">
                     <div>
                         <span style="color:#64748b;font-size:0.75rem;font-weight:700;text-transform:uppercase;display:block;">Pass Code</span>
                         <strong style="color:#1e3a8a;font-family:monospace;font-size:1rem;">{{ pass_info['pass_code'] }}</strong>
@@ -120,7 +120,7 @@
                         <span style="color:#64748b;font-size:0.75rem;font-weight:700;text-transform:uppercase;display:block;">Parent Contact</span>
                         <strong style="color:#dc2626;">📞 {{ pass_info['parent_phone'] }}</strong>
                     </div>
-                    <div style="grid-column:span 2;">
+                    <div class="detail-span-2">
                         <span style="color:#64748b;font-size:0.75rem;font-weight:700;text-transform:uppercase;display:block;">Reason</span>
                         <p style="margin:2px 0 0;font-weight:600;">{{ pass_info['reason'] }}</p>
                     </div>

@@ -283,6 +283,7 @@
                 </button>
             </form>
 
+            {% if show_demo_hints %}
             <div class="credential-hints">
                 <div class="hint-header">
                     <span><i class="fas fa-key"></i> Quick Login Roles:</span>
@@ -295,6 +296,7 @@
                     <span class="hint-pill" onclick="fillCred('guard001', 'guard123')">Gate Guard (guard001)</span>
                 </div>
             </div>
+            {% endif %}
 
             <div class="card-footer-links">
                 <div>Need to register? Select your role:</div>

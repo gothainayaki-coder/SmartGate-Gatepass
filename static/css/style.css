@@ -348,8 +348,25 @@ tbody tr:hover { background: #f8f9fb; }
 .student-info-card .info-text h3 { font-size: 1rem; font-weight: 700; color: var(--primary); }
 .student-info-card .info-text p { font-size: 0.82rem; color: var(--text-muted); }
 
+/* ─── Responsive Grid Utilities ─── */
+.grid-2-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-split-aside { display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start; }
+.grid-split-left { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start; }
+.grid-split-left-wide { display: grid; grid-template-columns: 320px 1fr; gap: 24px; align-items: start; }
+.grid-split-ratio { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 24px; align-items: start; }
+.grid-split-edit { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; max-width: 1000px; margin: 0 auto; align-items: start; }
+.grid-guard-profile { display: grid; grid-template-columns: 130px 1fr; gap: 24px; align-items: start; margin-bottom: 24px; }
+.detail-span-2 { grid-column: span 2; }
+
 /* ─── Responsive ─── */
 .hamburger { display: none; background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--primary); padding: 4px; }
+@media (max-width: 960px) {
+  .grid-split-aside,
+  .grid-split-left,
+  .grid-split-left-wide,
+  .grid-split-ratio,
+  .grid-split-edit { grid-template-columns: 1fr !important; }
+}
 @media (max-width: 768px) {
   .sidebar { transform: translateX(-100%); }
   .sidebar.mobile-open { transform: translateX(0); }
@@ -357,12 +374,21 @@ tbody tr:hover { background: #f8f9fb; }
   .hamburger { display: flex; }
   .form-row { grid-template-columns: 1fr; }
   .stats-grid { grid-template-columns: 1fr 1fr; }
-  .detail-grid { grid-template-columns: 1fr; }
+  .detail-grid,
+  .grid-2-col,
+  .grid-guard-profile { grid-template-columns: 1fr !important; }
+  .detail-span-2 { grid-column: span 1 !important; }
+  .top-bar { padding: 0 14px; }
+  .top-bar-title { font-size: 1rem; }
   .page-content { padding: 16px; }
+  .search-bar { flex-wrap: wrap; width: 100%; }
+  .search-bar input { min-width: 0; flex: 1; width: 100%; }
   .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; display: none; }
   .sidebar-overlay.active { display: block; }
 }
 @media (max-width: 480px) {
   .stats-grid { grid-template-columns: 1fr; }
-  .notification-panel { width: 300px; right: -60px; }
+  .notification-panel { width: 300px; right: -40px; }
+  .flash-messages { left: 12px; right: 12px; max-width: none; }
+  .toast { min-width: 0; width: 100%; }
 }

@@ -12,6 +12,7 @@ __pycache__/
 # Environment variables and secrets
 .env
 .env.*
+.secret_key
 
 # Local databases - keep safely on your PC
 *.db

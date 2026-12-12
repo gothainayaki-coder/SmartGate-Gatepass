@@ -22,7 +22,7 @@
     </div>
 </div>
 
-<div style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;">
+<div class="grid-split-aside">
     <div style="display:flex;flex-direction:column;gap:20px;">
         <!-- Pass Details -->
         <div class="card" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
@@ -33,7 +33,7 @@
                 </span>
             </div>
             <div class="card-body" style="padding:20px;">
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:0.88rem;">
+                <div class="grid-2-col" style="gap:14px;font-size:0.88rem;">
                     <div>
                         <span style="color:#64748b;font-size:0.75rem;font-weight:700;text-transform:uppercase;display:block;">Reason for Leaving</span>
                         <p style="font-size:1rem;font-weight:700;color:#1e3a8a;margin:2px 0 0;">{{ req['reason'] }}</p>
@@ -88,7 +88,7 @@
                         <div style="font-size:0.8rem;color:#2563eb;">{{ req['class_name'] }} · {{ req['dept_name'] }}</div>
                     </div>
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:0.86rem;background:#f8fafc;padding:12px 16px;border-radius:10px;">
+                <div class="grid-2-col" style="gap:12px;font-size:0.86rem;background:#f8fafc;padding:12px 16px;border-radius:10px;">
                     <div>
                         <span style="color:#64748b;font-size:0.75rem;font-weight:700;display:block;">Student Mobile</span>
                         <strong>{{ req['student_phone'] or 'Not provided' }}</strong>

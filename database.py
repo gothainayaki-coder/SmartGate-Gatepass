@@ -4,9 +4,14 @@ import shutil
 from werkzeug.security import generate_password_hash
 from datetime import datetime
 
-DATABASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'database.db')
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+_DATA_DIR = os.environ.get('SMARTGATE_DATA_DIR') or _BASE_DIR
+DATABASE = os.environ.get('SMARTGATE_DB_PATH') or os.path.join(_DATA_DIR, 'database.db')
 
 def get_db():
+    db_dir = os.path.dirname(DATABASE)
+    if db_dir:
+        os.makedirs(db_dir, exist_ok=True)
     conn = sqlite3.connect(DATABASE, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
@@ -66,11 +71,6 @@ def migrate_db():
         status TEXT DEFAULT 'ACTIVE',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )''')
-    # Remove obsolete departments not belonging to SRCW
-    c.execute("""
-        DELETE FROM departments 
-        WHERE name NOT IN ('Commerce', 'Computer Science', 'Business Administration', 'Department of Biochemistry', 'Department of Microbiology')
-    """)
 
 
     # 3. Courses table (Institutional Courses linked to Departments)
@@ -359,7 +359,7 @@ def seed_srcw_data():
         c.execute("""
             INSERT INTO departments (name, code, status, created_at)
             VALUES (?, ?, 'ACTIVE', ?)
-            ON CONFLICT(name) DO UPDATE SET code=excluded.code, status='ACTIVE'
+            ON CONFLICT(name) DO NOTHING
         """, (name, code, now_str))
 
     dept_map = {row['name']: row['id'] for row in c.execute("SELECT id, name FROM departments").fetchall()}
@@ -395,8 +395,7 @@ def seed_srcw_data():
         c.execute("""
             INSERT INTO courses (department_id, name, code, duration_years, status, created_at)
             VALUES (?, ?, ?, ?, 'ACTIVE', ?)
-            ON CONFLICT(department_id, name) DO UPDATE SET
-                code=excluded.code, duration_years=excluded.duration_years, status='ACTIVE'
+            ON CONFLICT(department_id, name) DO NOTHING
         """, (dept_id, name, code, duration, now_str))
 
     course_rows = c.execute("SELECT id, department_id, name, duration_years FROM courses").fetchall()
@@ -430,7 +429,7 @@ def seed_srcw_data():
     c.execute("""
         INSERT INTO users (username, email, password_hash, role, status, created_at)
         VALUES ('admin', 'admin@srcw.ac.in', ?, 'admin', 'ACTIVE', ?)
-        ON CONFLICT(username) DO UPDATE SET password_hash=excluded.password_hash, role='admin', status='ACTIVE'
+        ON CONFLICT(username) DO NOTHING
     """, (pw_admin, now_str))
     admin_uid = c.execute("SELECT id FROM users WHERE username='admin'").fetchone()['id']
 
@@ -447,36 +446,31 @@ def seed_srcw_data():
         c.execute("""
             INSERT INTO users (username, email, password_hash, role, status, created_at)
             VALUES (?, ?, ?, 'tutor', 'ACTIVE', ?)
-            ON CONFLICT(username) DO UPDATE SET password_hash=excluded.password_hash, role='tutor', status='ACTIVE'
+            ON CONFLICT(username) DO NOTHING
         """, (uname, email, pw_tutor, now_str))
         uid = c.execute("SELECT id FROM users WHERE username=?", (uname,)).fetchone()['id']
 
         c.execute("""
             INSERT INTO tutors (user_id, name, employee_id, department_id, designation, phone, email, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(employee_id) DO UPDATE SET
-                user_id=excluded.user_id, name=excluded.name, department_id=excluded.department_id,
-                designation=excluded.designation, phone=excluded.phone, email=excluded.email
+            ON CONFLICT(employee_id) DO NOTHING
         """, (uid, name, emp_id, dept_id, desig, phone, email, now_str))
 
-    # Assign Tutors to Sample Classes:
-    # tutor_bca -> BCA I Year, BCA II Year, BCA III Year
+    # Assign Tutors to Sample Classes only if unassigned:
     bca_course = c.execute("SELECT id FROM courses WHERE name='BCA'").fetchone()
     if bca_course:
         tutor_bca_uid = c.execute("SELECT id FROM users WHERE username='tutor_bca'").fetchone()['id']
-        c.execute("UPDATE classes SET tutor_id=? WHERE course_id=?", (tutor_bca_uid, bca_course['id']))
+        c.execute("UPDATE classes SET tutor_id=? WHERE course_id=? AND tutor_id IS NULL", (tutor_bca_uid, bca_course['id']))
 
-    # tutor_cs -> CS I Year, CS II Year
     cs_course = c.execute("SELECT id FROM courses WHERE name='CS'").fetchone()
     if cs_course:
         tutor_cs_uid = c.execute("SELECT id FROM users WHERE username='tutor_cs'").fetchone()['id']
-        c.execute("UPDATE classes SET tutor_id=? WHERE course_id=?", (tutor_cs_uid, cs_course['id']))
+        c.execute("UPDATE classes SET tutor_id=? WHERE course_id=? AND tutor_id IS NULL", (tutor_cs_uid, cs_course['id']))
 
-    # tutor_com -> B.Com CA classes
     bcomca_course = c.execute("SELECT id FROM courses WHERE name='B.Com CA'").fetchone()
     if bcomca_course:
         tutor_com_uid = c.execute("SELECT id FROM users WHERE username='tutor_com'").fetchone()['id']
-        c.execute("UPDATE classes SET tutor_id=? WHERE course_id=?", (tutor_com_uid, bcomca_course['id']))
+        c.execute("UPDATE classes SET tutor_id=? WHERE course_id=? AND tutor_id IS NULL", (tutor_com_uid, bcomca_course['id']))
 
     # HODs (One per department)
     hods_data = [
@@ -491,16 +485,14 @@ def seed_srcw_data():
         c.execute("""
             INSERT INTO users (username, email, password_hash, role, status, created_at)
             VALUES (?, ?, ?, 'hod', 'ACTIVE', ?)
-            ON CONFLICT(username) DO UPDATE SET password_hash=excluded.password_hash, role='hod', status='ACTIVE'
+            ON CONFLICT(username) DO NOTHING
         """, (uname, email, pw_hod, now_str))
         uid = c.execute("SELECT id FROM users WHERE username=?", (uname,)).fetchone()['id']
 
         c.execute("""
             INSERT INTO hods (user_id, name, employee_id, department_id, phone, email, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(employee_id) DO UPDATE SET
-                user_id=excluded.user_id, name=excluded.name, department_id=excluded.department_id,
-                phone=excluded.phone, email=excluded.email
+            ON CONFLICT(employee_id) DO NOTHING
         """, (uid, name, emp_id, dept_id, phone, email, now_str))
 
     # Gate Guards
@@ -513,21 +505,17 @@ def seed_srcw_data():
         c.execute("""
             INSERT INTO users (username, email, password_hash, role, status, created_at)
             VALUES (?, ?, ?, 'guard', 'ACTIVE', ?)
-            ON CONFLICT(username) DO UPDATE SET password_hash=excluded.password_hash, role='guard', status='ACTIVE'
+            ON CONFLICT(username) DO NOTHING
         """, (uname, email, pw_guard, now_str))
         uid = c.execute("SELECT id FROM users WHERE username=?", (uname,)).fetchone()['id']
 
         c.execute("""
             INSERT INTO guards (user_id, name, employee_id, shift, phone, created_at)
             VALUES (?, ?, ?, ?, ?, ?)
-            ON CONFLICT(employee_id) DO UPDATE SET
-                user_id=excluded.user_id, name=excluded.name, shift=excluded.shift, phone=excluded.phone
+            ON CONFLICT(employee_id) DO NOTHING
         """, (uid, name, emp_id, shift, phone, now_str))
 
     # Sample Students (Mapped to SRCW departments and courses)
-    # 1. Arun Kumar (BCA II Year)
-    # 2. Priya CS (CS III Year)
-    # 3. Kaviya (B.Com CA I Year)
     bca_class_2 = c.execute("SELECT id FROM classes WHERE course_id=? AND year=2", (bca_course['id'],)).fetchone() if bca_course else None
     cs_class_3 = c.execute("SELECT id FROM classes WHERE course_id=? AND year=3", (cs_course['id'],)).fetchone() if cs_course else None
     bcom_class_1 = c.execute("SELECT id FROM classes WHERE course_id=? AND year=1", (bcomca_course['id'],)).fetchone() if bcomca_course else None
@@ -542,18 +530,14 @@ def seed_srcw_data():
         c.execute("""
             INSERT INTO users (username, email, password_hash, role, status, created_at)
             VALUES (?, ?, ?, 'student', 'ACTIVE', ?)
-            ON CONFLICT(username) DO UPDATE SET password_hash=excluded.password_hash, role='student', status='ACTIVE'
+            ON CONFLICT(username) DO NOTHING
         """, (uname, email, pw_student, now_str))
         uid = c.execute("SELECT id FROM users WHERE username=?", (uname,)).fetchone()['id']
 
         c.execute("""
             INSERT INTO students (user_id, name, register_number, department_id, course_id, year, class_id, email, phone, parent_phone, student_type, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(register_number) DO UPDATE SET
-                user_id=excluded.user_id, name=excluded.name, department_id=excluded.department_id,
-                course_id=excluded.course_id, year=excluded.year, class_id=excluded.class_id,
-                email=excluded.email, phone=excluded.phone, parent_phone=excluded.parent_phone,
-                student_type=excluded.student_type
+            ON CONFLICT(register_number) DO NOTHING
         """, (uid, name, regno, dept_id, course_id, yr, cls_id, email, phone, pphone, stype, now_str))
 
     log_audit(conn, admin_uid, 'admin', 'SYSTEM_INITIALIZED', None, 'SRCW SmartGate Database Initialized')
